@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Extrator de Conversas do WhatsApp</title>
+  <style>
+    :root {
+      --bg: #0b141a;
+      --card: #111b21;
+      --accent: #25d366;
+      --accent-dark: #1da851;
+      --text: #e9edef;
+      --muted: #8696a0;
+      --border: #2a3942;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 460px;
+      padding: 32px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+    }
+    h1 { font-size: 1.4rem; margin-bottom: 4px; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 24px; }
+    .status {
+      display: flex; align-items: center; gap: 10px;
+      background: #0b141a; border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px 14px; margin-bottom: 20px;
+      font-size: 0.92rem;
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+    .dot.live { background: var(--accent); box-shadow: 0 0 0 0 var(--accent); animation: pulse 1.5s infinite; }
+    .dot.ok { background: var(--accent); }
+    .dot.err { background: #f15c6d; }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(37, 211, 102, 0.5); }
+      70% { box-shadow: 0 0 0 8px rgba(37, 211, 102, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(37, 211, 102, 0); }
+    }
+    .qr-box {
+      display: flex; flex-direction: column; align-items: center;
+      gap: 12px; padding: 20px; background: #fff; border-radius: 12px; margin-bottom: 20px;
+    }
+    .qr-box img { width: 280px; height: 280px; image-rendering: pixelated; }
+    .qr-hint { color: #333; font-size: 0.82rem; text-align: center; }
+    .hidden { display: none !important; }
+    .progress-wrap { margin-bottom: 16px; }
+    .bar { height: 12px; background: #0b141a; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+    .bar > span { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent-dark), var(--accent)); transition: width 0.2s; }
+    .progress-label { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--muted); margin-top: 8px; }
+    .current-chat { font-size: 0.82rem; color: var(--muted); margin-top: 6px; min-height: 1em; }
+    .done-box { text-align: center; }
+    .done-box .check { font-size: 3rem; }
+    .zip-btn {
+      display: inline-block; margin: 14px 0 4px; padding: 12px 22px;
+      background: var(--accent); color: #06231a; font-weight: 700;
+      border-radius: 999px; text-decoration: none; font-size: 0.95rem;
+    }
+    .zip-btn:hover { background: var(--accent-dark); }
+    .regen-box { text-align: center; margin-bottom: 8px; }
+    .zip-btn { border: none; cursor: pointer; }
+    .files { margin-top: 16px; max-height: 220px; overflow-y: auto; text-align: left; border-top: 1px solid var(--border); padding-top: 12px; }
+    .files a { display: block; color: var(--accent); text-decoration: none; font-size: 0.85rem; padding: 4px 0; border-bottom: 1px solid var(--border); }
+    .files a:hover { text-decoration: underline; }
+    .warn { font-size: 0.78rem; color: var(--muted); margin-top: 18px; line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>📲 Extrator de Conversas</h1>
+    <p class="sub">Conecte seu WhatsApp e acompanhe a extração em tempo real.</p>
+
+    <div class="status">
+      <span class="dot" id="dot"></span>
+      <span id="statusText">Conectando ao servidor...</span>
+    </div>
+
+    <div class="qr-box hidden" id="qrBox">
+      <img id="qrImg" alt="QR Code" />
+      <p class="qr-hint">WhatsApp → Aparelhos conectados → Conectar um aparelho</p>
+    </div>
+
+    <div class="progress-wrap hidden" id="progressWrap">
+      <div class="bar"><span id="barFill"></span></div>
+      <div class="progress-label">
+        <span id="progressCount">0 / 0</span>
+        <span id="progressPct">0%</span>
+      </div>
+      <div class="current-chat" id="currentChat"></div>
+    </div>
+
+    <div class="done-box hidden" id="doneBox">
+      <div class="check">✅</div>
+      <p id="doneText"></p>
+      <a class="zip-btn" id="zipBtn" href="/download-zip">⬇ Baixar tudo (.zip)</a>
+      <div class="files" id="files"></div>
+    </div>
+
+    <div class="regen-box hidden" id="regenBox">
+      <button class="zip-btn" id="regenBtn">🔄 Gerar novo QR Code</button>
+    </div>
+
+    <p class="warn">⚠️ Automação não-oficial do WhatsApp viola os Termos de Uso e pode levar a banimento. Use por sua conta e risco, de preferência com número secundário.</p>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    const $ = (id) => document.getElementById(id);
+    const dot = $("dot"), statusText = $("statusText");
+    const qrBox = $("qrBox"), qrImg = $("qrImg");
+    const progressWrap = $("progressWrap"), barFill = $("barFill");
+    const progressCount = $("progressCount"), progressPct = $("progressPct"), currentChat = $("currentChat");
+    const doneBox = $("doneBox"), doneText = $("doneText"), files = $("files");
+    const regenBox = $("regenBox"), regenBtn = $("regenBtn");
+
+    function show(el, yes) { el.classList.toggle("hidden", !yes); }
+
+    socket.on("connect", () => { statusText.textContent = "Conectado ao servidor."; });
+
+    socket.on("state", (s) => {
+      statusText.textContent = s.message || s.phase;
+      dot.className = "dot " + (s.phase === "done" ? "ok" : (s.phase === "error" || s.phase === "disconnected") ? "err" : "live");
+
+      show(qrBox, s.phase === "qr");
+      show(progressWrap, s.phase === "exporting" || s.phase === "extracting");
+      show(doneBox, s.phase === "done");
+      // Oferece o botao de novo QR quando desconectado ou em erro.
+      show(regenBox, s.phase === "disconnected" || s.phase === "error");
+
+      if ((s.phase === "exporting" || s.phase === "extracting") && s.total) {
+        updateProgress(s.current || 0, s.total);
+      }
+      if (s.phase === "done") {
+        doneText.textContent = s.message;
+        renderFiles(s.files || []);
+      }
+    });
+
+    regenBtn.addEventListener("click", () => {
+      regenBtn.disabled = true;
+      regenBtn.textContent = "Gerando...";
+      socket.emit("regenerate");
+      setTimeout(() => { regenBtn.disabled = false; regenBtn.textContent = "🔄 Gerar novo QR Code"; }, 4000);
+    });
+
+    socket.on("qr", (dataUrl) => { qrImg.src = dataUrl; show(qrBox, true); });
+
+    socket.on("progress", (p) => {
+      updateProgress(p.current, p.total);
+      currentChat.textContent = "Última: " + (p.name || p.number);
+    });
+
+    function updateProgress(current, total) {
+      const pct = total ? Math.round((current / total) * 100) : 0;
+      barFill.style.width = pct + "%";
+      progressCount.textContent = current + " / " + total;
+      progressPct.textContent = pct + "%";
+    }
+
+    function renderFiles(list) {
+      files.innerHTML = "";
+      list.forEach((f) => {
+        const a = document.createElement("a");
+        a.href = "/files/" + encodeURIComponent(f);
+        a.textContent = "⬇ " + f;
+        a.download = f;
+        files.appendChild(a);
+      });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "name": "whatsapp-extrator-connector",
+  "version": "1.0.0",
+  "description": "Conecta ao WhatsApp via QR Code e exporta o historico de cada conversa individual em JSON.",
+  "main": "index.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node index.js",
+    "web": "node server.js"
+  },
+  "dependencies": {
+    "archiver": "^7.0.1",
+    "express": "^4.22.2",
+    "qrcode": "^1.5.4",
+    "qrcode-terminal": "^0.12.0",
+    "socket.io": "^4.8.3",
+    "whatsapp-web.js": "^1.26.0"
+  },
+  "allowScripts": {
+    "puppeteer@24.38.0": true
+  }
+}

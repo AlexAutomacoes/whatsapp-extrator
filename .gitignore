@@ -1,0 +1,17 @@
+# Dados gerados (conversas reais - nao versionar)
+export/
+output/
+
+# Conversas pessoais exportadas (nunca versionar)
+Conversa do WhatsApp com */
+conversas-whatsapp/
+*.zip
+
+# Python
+__pycache__/
+*.pyc
+
+# Node (caso o .gitignore de connector/ nao pegue)
+connector/node_modules/
+connector/.wwebjs_auth/
+connector/.wwebjs_cache/
